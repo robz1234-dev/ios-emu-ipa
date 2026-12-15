@@ -181,7 +181,8 @@ struct DemoPackage: Identifiable {
         .init(id: "control-center-demo", name: "Control Center Plus", category: "Extensions", summary: "Ajoute des commandes fictives au centre de contrôle.", version: "1.3", symbol: "switch.2", tint: .green)
     ]
 }
-\nstruct DemoAppView: View {
+
+struct DemoAppView: View {
     let app: DemoApp
     @Environment(\.dismiss) private var dismiss
     @AppStorage("demoNote") private var note = ""
