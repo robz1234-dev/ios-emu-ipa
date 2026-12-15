@@ -202,7 +202,7 @@ struct DemoPackage: Identifiable {
     @State private var packageQuery = ""
     @State private var newPackageSource = ""
     @AppStorage("demoInstalledPackageIDs") private var installedPackageIDs = ""
-    @AppStorage("demoPackageSources") private var packageSources = "Dépôt principal (démo)\\nThèmes (démo)\\nUtilitaires (démo)"
+    @AppStorage("demoPackageSources") private var packageSources = "Dépôt principal (démo)\nThèmes (démo)\nUtilitaires (démo)"
 
     var body: some View {
         NavigationStack {
@@ -522,7 +522,7 @@ struct DemoPackage: Identifiable {
             }
 
             Section("Sources") {
-                ForEach(packageSources.split(separator: "\\n").map(String.init), id: \\.self) { source in
+                ForEach(packageSources.split(separator: "\n").map(String.init), id: \.self) { source in
                     Label(source, systemImage: "server.rack")
                         .font(.footnote)
                 }
@@ -530,8 +530,8 @@ struct DemoPackage: Identifiable {
                     TextField("Nom de la source de démo", text: $newPackageSource)
                     Button("Ajouter") {
                         let value = newPackageSource.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !value.isEmpty && !packageSources.split(separator: "\\n").contains(Substring(value)) {
-                            packageSources = ([packageSources, value].filter { !$0.isEmpty }).joined(separator: "\\n")
+                        if !value.isEmpty && !packageSources.split(separator: "\n").contains(Substring(value)) {
+                            packageSources = ([packageSources, value].filter { !$0.isEmpty }).joined(separator: "\n")
                             newPackageSource = ""
                         }
                     }.disabled(newPackageSource.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
