@@ -78,6 +78,7 @@ struct HomeView: View {
     @State private var selectedApp: DemoApp?
     @State private var showControlCenter = false
     @State private var darkMode = false
+    @AppStorage("simulatedIOSVersion") private var iosVersion = 18
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 15), count: 4)
 
     var body: some View {
@@ -87,6 +88,15 @@ struct HomeView: View {
                 HStack {
                     Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
                     Spacer()
+                    Menu {
+                        Picker("Version iOS", selection: $iosVersion) {
+                            ForEach(12...27, id: \.self) { version in
+                                Text("iOS \(version)").tag(version)
+                            }
+                        }
+                    } label: {
+                        Text("iOS \(iosVersion)").font(.caption2.bold()).padding(.horizontal, 8).padding(.vertical, 5).background(.ultraThinMaterial, in: Capsule())
+                    }
                     Image(systemName: "wifi")
                     Image(systemName: "cellularbars")
                     Image(systemName: "battery.100")
@@ -174,6 +184,14 @@ struct DemoAppView: View {
                 case .files: filesPage
                 case .safari: safariPage
                 case .about: aboutPage
+                case .mail: mailPage
+                case .maps: mapsPage
+                case .contacts: contactsPage
+                case .reminders: remindersPage
+                case .podcasts: mediaLibraryPage(title: "Podcasts", symbol: "mic.fill")
+                case .tv: mediaLibraryPage(title: "TV", symbol: "tv.fill")
+                case .shortcuts: shortcutsPage
+                case .wallet: walletPage
                 case .phone: phonePage
                 case .messages: messagesPage
                 case .photos: photosPage
@@ -195,6 +213,14 @@ struct DemoAppView: View {
 
     private var settingsPage: some View {
         Form {
+            Section("Version du système") {
+                Picker("Version iOS simulée", selection: $iosVersion) {
+                    ForEach(12...27, id: \.self) { version in
+                        Text("iOS \(version)").tag(version)
+                    }
+                }
+                Text("La version choisie modifie la simulation, pas le système iOS réel de ton appareil.").font(.caption).foregroundStyle(.secondary)
+            }
             Section {
                 HStack(spacing: 12) {
                     Image(systemName: "person.crop.circle.fill").font(.system(size: 42)).foregroundStyle(.blue)
@@ -415,6 +441,103 @@ struct DemoAppView: View {
                 Text("Aucun exploit, profil ou paquet système réel n’est installé. Le jailbreak est uniquement visuel dans cet émulateur.").font(.footnote).foregroundStyle(.secondary)
             }
         }
+    }
+
+
+    private var mailPage: some View {
+        Form {
+            Section("Nouveau message") {
+                TextField("Destinataire", text: $contactSearch)
+                TextField("Objet", text: $mailSubject)
+                TextEditor(text: $mailBody).frame(minHeight: 120)
+                Button("Enregistrer le brouillon") { showDemoAlert = true }
+            }
+            Text("Brouillon local : aucun e-mail n’est envoyé.").font(.caption).foregroundStyle(.secondary)
+        }.alert("Brouillon enregistré", isPresented: $showDemoAlert) { Button("OK", role: .cancel) {} }
+    }
+
+    private var mapsPage: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "map.fill").font(.system(size: 60)).foregroundStyle(.green)
+            Text("Plans").font(.largeTitle.bold())
+            TextField("Rechercher un lieu", text: $searchText).textFieldStyle(.roundedBorder).padding(.horizontal)
+            Button("Rechercher") { showDemoAlert = true }.buttonStyle(.borderedProminent)
+            Text("Carte de démonstration, sans géolocalisation réelle.").font(.caption).foregroundStyle(.secondary)
+            Spacer()
+        }.padding(.top, 35)
+        .alert("Recherche simulée", isPresented: $showDemoAlert) { Button("OK", role: .cancel) {} } message: { Text("Lieu recherché : \(searchText)") }
+    }
+
+    private var contactsPage: some View {
+        List {
+            TextField("Rechercher un contact", text: $contactSearch)
+            Label("Contact de démonstration", systemImage: "person.crop.circle.fill")
+            Label("Assistance", systemImage: "person.crop.circle")
+            Label("Famille (exemple)", systemImage: "person.2")
+        }
+    }
+
+    private var remindersPage: some View {
+        VStack {
+            HStack {
+                TextField("Nouveau rappel", text: $reminderText).textFieldStyle(.roundedBorder)
+                Button("Ajouter") {
+                    let value = reminderText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !value.isEmpty {
+                        reminderStorage = ([reminderStorage, value].filter { !$0.isEmpty }).joined(separator: "\n")
+                        reminderText = ""
+                    }
+                }.buttonStyle(.borderedProminent)
+            }.padding()
+            List {
+                ForEach(Array(reminderStorage.split(separator: "\n").enumerated()), id: \.offset) { index, item in
+                    Text(String(item)).swipeActions {
+                        Button("Supprimer", role: .destructive) {
+                            var items = reminderStorage.split(separator: "\n").map(String.init)
+                            if items.indices.contains(index) { items.remove(at: index) }
+                            reminderStorage = items.joined(separator: "\n")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func mediaLibraryPage(title: String, symbol: String) -> some View {
+        VStack(spacing: 18) {
+            Image(systemName: symbol).font(.system(size: 60)).foregroundStyle(.purple)
+            Text(title).font(.largeTitle.bold())
+            Text("Bibliothèque").font(.headline)
+            Label("Aucun contenu ajouté", systemImage: "square.stack")
+            Text("Lecteur de démonstration").font(.caption).foregroundStyle(.secondary)
+            Spacer()
+        }.padding(.top, 45)
+    }
+
+    private var shortcutsPage: some View {
+        List {
+            Button { showDemoAlert = true } label: { Label("Routine du matin", systemImage: "sunrise.fill") }
+            Button { showDemoAlert = true } label: { Label("Mode concentration", systemImage: "moon.fill") }
+            Button { showDemoAlert = true } label: { Label("Ouvrir les favoris", systemImage: "star.fill") }
+        }.alert("Raccourci exécuté", isPresented: $showDemoAlert) { Button("OK", role: .cancel) {} } message: { Text("Action locale simulée.") }
+    }
+
+    private var walletPage: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "wallet.pass.fill").font(.system(size: 60))
+            Text("Cartes").font(.largeTitle.bold())
+            RoundedRectangle(cornerRadius: 18).fill(LinearGradient(colors: [.blue, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(height: 165).overlay(alignment: .topLeading) {
+                    VStack(alignment: .leading) {
+                        Text("CARTE FICTIVE").font(.caption.bold())
+                        Spacer()
+                        Text("••••  ••••  ••••  1234").font(.title3.monospaced())
+                        Text("AUCUN PAIEMENT POSSIBLE").font(.caption2)
+                    }.foregroundStyle(.white).padding(18)
+                }.padding(.horizontal)
+            Text("Carte de démonstration uniquement.").font(.caption).foregroundStyle(.secondary)
+            Spacer()
+        }.padding(.top, 35)
     }
 
     private func calculatorKey(_ key: String) {
