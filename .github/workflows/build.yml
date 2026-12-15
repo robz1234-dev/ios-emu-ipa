@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15-lastest
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
