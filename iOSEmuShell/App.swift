@@ -12,6 +12,8 @@ enum DemoApp: String, CaseIterable, Identifiable {
     case safari = "Safari", music = "Musique", weather = "Météo", calendar = "Calendrier"
     case clock = "Horloge", calculator = "Calculatrice", settings = "Réglages", notes = "Notes"
     case files = "Fichiers", appStore = "App Store", cydia = "Cydia", sileo = "Sileo", about = "À propos"
+    case mail = "Mail", maps = "Plans", contacts = "Contacts", reminders = "Rappels"
+    case podcasts = "Podcasts", tv = "TV", shortcuts = "Raccourcis", wallet = "Cartes"
 
     var id: String { rawValue }
     var symbol: String {
@@ -33,6 +35,14 @@ enum DemoApp: String, CaseIterable, Identifiable {
         case .cydia: "shippingbox.fill"
         case .sileo: "shippingbox"
         case .about: "iphone.gen3"
+        case .mail: "envelope.fill"
+        case .maps: "map.fill"
+        case .contacts: "person.crop.circle.fill"
+        case .reminders: "checklist"
+        case .podcasts: "mic.fill"
+        case .tv: "tv.fill"
+        case .shortcuts: "command"
+        case .wallet: "wallet.pass.fill"
         }
     }
     var tint: Color {
@@ -52,6 +62,14 @@ enum DemoApp: String, CaseIterable, Identifiable {
         case .cydia: .blue
         case .sileo: .purple
         case .about: .teal
+        case .mail: .blue
+        case .maps: .green
+        case .contacts: .gray
+        case .reminders: .orange
+        case .podcasts: .purple
+        case .tv: .black
+        case .shortcuts: .blue
+        case .wallet: .black
         }
     }
 }
@@ -136,6 +154,13 @@ struct DemoAppView: View {
     @State private var searchText = ""
     @State private var calculatorDisplay = "0"
     @State private var messageText = ""
+    @AppStorage("simulatedIOSVersion") private var iosVersion = 18
+    @AppStorage("demoReminders") private var reminderStorage = ""
+    @State private var reminderText = ""
+    @State private var contactSearch = ""
+    @State private var mailSubject = ""
+    @State private var mailBody = ""
+    @State private var showDemoAlert = false
 
     var body: some View {
         NavigationStack {
