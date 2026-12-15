@@ -83,7 +83,16 @@ struct HomeView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.12, green: 0.28, blue: 0.53), Color(red: 0.32, green: 0.48, blue: 0.72), Color(red: 0.76, green: 0.52, blue: 0.64)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+            LinearGradient(
+                colors: iosVersion <= 13
+                    ? [Color(red: 0.12, green: 0.22, blue: 0.42), Color(red: 0.25, green: 0.42, blue: 0.68)]
+                    : iosVersion <= 15
+                    ? [Color(red: 0.08, green: 0.30, blue: 0.50), Color(red: 0.34, green: 0.58, blue: 0.76)]
+                    : iosVersion >= 26
+                    ? [Color(red: 0.30, green: 0.22, blue: 0.52), Color(red: 0.22, green: 0.55, blue: 0.68), Color(red: 0.75, green: 0.45, blue: 0.64)]
+                    : [Color(red: 0.12, green: 0.28, blue: 0.53), Color(red: 0.32, green: 0.48, blue: 0.72), Color(red: 0.76, green: 0.52, blue: 0.64)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            ).ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
                     Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
