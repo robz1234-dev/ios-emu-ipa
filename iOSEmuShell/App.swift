@@ -162,7 +162,26 @@ struct HomeView: View {
     }
 }
 
-struct DemoAppView: View {
+
+struct DemoPackage: Identifiable {
+    let id: String
+    let name: String
+    let category: String
+    let summary: String
+    let version: String
+    let symbol: String
+    let tint: Color
+
+    static let samples: [DemoPackage] = [
+        .init(id: "winterboard-demo", name: "WinterBoard", category: "Thèmes", summary: "Aperçu de thèmes et personnalisation visuelle.", version: "1.0", symbol: "paintbrush.pointed.fill", tint: .purple),
+        .init(id: "filza-demo", name: "Gestionnaire de fichiers", category: "Utilitaires", summary: "Interface fictive de navigation dans des fichiers.", version: "1.2", symbol: "folder.fill", tint: .blue),
+        .init(id: "icleaner-demo", name: "Nettoyage", category: "Utilitaires", summary: "Exemple d’écran de maintenance sans accès système.", version: "2.0", symbol: "sparkles", tint: .cyan),
+        .init(id: "classic-dock-demo", name: "Classic Dock", category: "Personnalisation", summary: "Modifie l’apparence du dock dans la simulation.", version: "1.1", symbol: "rectangle.bottomthird.inset.filled", tint: .orange),
+        .init(id: "icon-shapes-demo", name: "Icon Shapes", category: "Thèmes", summary: "Prévisualisation de formes d’icônes.", version: "1.0", symbol: "square.grid.2x2.fill", tint: .pink),
+        .init(id: "control-center-demo", name: "Control Center Plus", category: "Extensions", summary: "Ajoute des commandes fictives au centre de contrôle.", version: "1.3", symbol: "switch.2", tint: .green)
+    ]
+}
+\nstruct DemoAppView: View {
     let app: DemoApp
     @Environment(\.dismiss) private var dismiss
     @AppStorage("demoNote") private var note = ""
@@ -180,6 +199,10 @@ struct DemoAppView: View {
     @State private var mailSubject = ""
     @State private var mailBody = ""
     @State private var showDemoAlert = false
+    @State private var packageQuery = ""
+    @State private var newPackageSource = ""
+    @AppStorage("demoInstalledPackageIDs") private var installedPackageIDs = ""
+    @AppStorage("demoPackageSources") private var packageSources = "Dépôt principal (démo)\\nThèmes (démo)\\nUtilitaires (démo)"
 
     var body: some View {
         NavigationStack {
@@ -435,21 +458,103 @@ struct DemoAppView: View {
     }
 
     private var jailbreakStorePage: some View {
-        List {
+        let packages = DemoPackage.samples.filter {
+            packageQuery.isEmpty ||
+            $0.name.localizedCaseInsensitiveContains(packageQuery) ||
+            $0.summary.localizedCaseInsensitiveContains(packageQuery) ||
+            $0.category.localizedCaseInsensitiveContains(packageQuery)
+        }
+        let installedIDs = Set(installedPackageIDs.split(separator: ",").map(String.init))
+
+        return List {
             Section {
-                Label(app.rawValue + " — Démo", systemImage: "shippingbox.fill").font(.headline)
-                Text("Gestionnaire de paquets simulé").font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 12) {
+                    Image(systemName: app == .cydia ? "shippingbox.fill" : "shippingbox")
+                        .font(.system(size: 34)).foregroundStyle(app == .cydia ? .blue : .purple)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(app.rawValue).font(.title2.bold())
+                        Text(app == .cydia ? "Gestionnaire de paquets classique" : "Gestionnaire de paquets moderne")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text("DÉMO").font(.caption2.bold()).padding(6)
+                        .background(Color.secondary.opacity(0.15), in: Capsule())
+                }.padding(.vertical, 6)
+                HStack {
+                    Label("\(DemoPackage.samples.count) paquets", systemImage: "shippingbox")
+                    Spacer()
+                    Label("\(installedIDs.count) installés", systemImage: "checkmark.circle")
+                }.font(.caption).foregroundStyle(.secondary)
             }
-            Section("Sources de démonstration") {
-                Label("Paquets populaires", systemImage: "star")
-                Label("Thèmes", systemImage: "paintpalette")
-                Label("Personnalisation", systemImage: "slider.horizontal.3")
-                Label("Extensions fictives", systemImage: "puzzlepiece.extension")
+
+            Section("Paquets") {
+                ForEach(packages) { package in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: package.symbol)
+                                .font(.title2).foregroundStyle(package.tint)
+                                .frame(width: 34, height: 34)
+                                .background(package.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(package.name).font(.headline)
+                                Text(package.category).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if installedIDs.contains(package.id) {
+                                Text("Installé").font(.caption2.bold()).foregroundStyle(.green)
+                            }
+                        }
+                        Text(package.summary).font(.subheadline).foregroundStyle(.secondary)
+                        HStack {
+                            Text(package.version).font(.caption2).foregroundStyle(.secondary)
+                            Spacer()
+                            Button(installedIDs.contains(package.id) ? "Désinstaller" : "Installer") {
+                                toggleDemoPackage(package.id)
+                            }
+                            .font(.caption.bold()).buttonStyle(.bordered)
+                            .tint(installedIDs.contains(package.id) ? .red : .accentColor)
+                        }
+                    }.padding(.vertical, 5)
+                }
+                if packages.isEmpty {
+                    ContentUnavailableView.search(text: packageQuery)
+                }
             }
+
+            Section("Sources") {
+                ForEach(packageSources.split(separator: "\\n").map(String.init), id: \\.self) { source in
+                    Label(source, systemImage: "server.rack")
+                        .font(.footnote)
+                }
+                HStack {
+                    TextField("Nom de la source de démo", text: $newPackageSource)
+                    Button("Ajouter") {
+                        let value = newPackageSource.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !value.isEmpty && !packageSources.split(separator: "\\n").contains(Substring(value)) {
+                            packageSources = ([packageSources, value].filter { !$0.isEmpty }).joined(separator: "\\n")
+                            newPackageSource = ""
+                        }
+                    }.disabled(newPackageSource.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+
             Section {
-                Text("Aucun exploit, profil ou paquet système réel n’est installé. Le jailbreak est uniquement visuel dans cet émulateur.").font(.footnote).foregroundStyle(.secondary)
+                Label("Recherche et catégories", systemImage: "magnifyingglass")
+                TextField("Rechercher un paquet", text: $packageQuery)
+            }
+
+            Section {
+                Text("Les installations, désinstallations et sources sont enregistrées localement dans le simulateur. Aucun dépôt distant n’est contacté et aucun fichier système ou tweak réel n’est installé.")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
+        .listStyle(.insetGrouped)
+    }
+
+    private func toggleDemoPackage(_ id: String) {
+        var ids = Set(installedPackageIDs.split(separator: ",").map(String.init))
+        if ids.contains(id) { ids.remove(id) } else { ids.insert(id) }
+        installedPackageIDs = ids.sorted().joined(separator: ",")
     }
 
 
