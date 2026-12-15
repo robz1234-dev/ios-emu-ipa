@@ -3,75 +3,124 @@ import SwiftUI
 @main
 struct iOSEmuShellApp: App {
     var body: some Scene {
-        WindowGroup { HomeView().preferredColorScheme(.light) }
+        WindowGroup { HomeView() }
     }
 }
 
 enum DemoApp: String, CaseIterable, Identifiable {
-    case settings = "Réglages", notes = "Notes", files = "Fichiers", browser = "Navigateur", about = "À propos"
+    case phone = "Téléphone", messages = "Messages", photos = "Photos", camera = "Appareil photo"
+    case safari = "Safari", music = "Musique", weather = "Météo", calendar = "Calendrier"
+    case clock = "Horloge", calculator = "Calculatrice", settings = "Réglages", notes = "Notes"
+    case files = "Fichiers", appStore = "App Store", cydia = "Cydia", sileo = "Sileo", about = "À propos"
+
     var id: String { rawValue }
     var symbol: String {
         switch self {
+        case .phone: "phone.fill"
+        case .messages: "message.fill"
+        case .photos: "photo.on.rectangle"
+        case .camera: "camera.fill"
+        case .safari: "safari.fill"
+        case .music: "music.note"
+        case .weather: "cloud.sun.fill"
+        case .calendar: "calendar"
+        case .clock: "clock.fill"
+        case .calculator: "calculator.fill"
         case .settings: "gear"
         case .notes: "note.text"
         case .files: "folder.fill"
-        case .browser: "safari.fill"
-        case .about: "info.circle.fill"
+        case .appStore: "appstore.fill"
+        case .cydia: "shippingbox.fill"
+        case .sileo: "shippingbox"
+        case .about: "iphone.gen3"
         }
     }
     var tint: Color {
         switch self {
+        case .phone, .messages: .green
+        case .photos: .purple
+        case .camera: .gray
+        case .safari: .blue
+        case .music: .pink
+        case .weather: .cyan
+        case .calendar: .red
+        case .clock, .calculator: .orange
         case .settings: .gray
         case .notes: .yellow
         case .files: .blue
-        case .browser: .cyan
-        case .about: .indigo
+        case .appStore: .indigo
+        case .cydia: .blue
+        case .sileo: .purple
+        case .about: .teal
         }
     }
 }
 
 struct HomeView: View {
     @State private var selectedApp: DemoApp?
-    private let columns = [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
+    @State private var showControlCenter = false
+    @State private var darkMode = false
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 15), count: 4)
+
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.35, green: 0.68, blue: 0.96), Color(red: 0.66, green: 0.78, blue: 0.98), Color(red: 0.92, green: 0.72, blue: 0.85)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
-            VStack(spacing: 24) {
+            LinearGradient(colors: [Color(red: 0.12, green: 0.28, blue: 0.53), Color(red: 0.32, green: 0.48, blue: 0.72), Color(red: 0.76, green: 0.52, blue: 0.64)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+            VStack(spacing: 0) {
                 HStack {
                     Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
                     Spacer()
                     Image(systemName: "wifi")
+                    Image(systemName: "cellularbars")
                     Image(systemName: "battery.100")
-                }.font(.caption.weight(.semibold)).foregroundStyle(.white).padding(.horizontal)
-                Spacer()
-                LazyVGrid(columns: columns, spacing: 26) {
+                }
+                .font(.caption.weight(.semibold)).foregroundStyle(.white)
+                .padding(.horizontal, 22).padding(.top, 8)
+
+                Spacer(minLength: 25)
+                LazyVGrid(columns: columns, spacing: 23) {
                     ForEach(DemoApp.allCases) { app in
-                        Button { selectedApp = app } label: {
-                            VStack(spacing: 7) {
-                                Image(systemName: app.symbol).font(.system(size: 27, weight: .medium)).foregroundStyle(.white)
-                                    .frame(width: 58, height: 58).background(app.tint.gradient, in: RoundedRectangle(cornerRadius: 15))
-                                Text(app.rawValue).font(.system(size: 10, weight: .medium)).foregroundStyle(.white).lineLimit(1)
+                        Button {
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { selectedApp = app }
+                        } label: {
+                            VStack(spacing: 6) {
+                                Image(systemName: app.symbol)
+                                    .font(.system(size: 26, weight: .medium))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 58, height: 58)
+                                    .background(LinearGradient(colors: [app.tint.opacity(0.9), app.tint], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 16))
+                                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.18), lineWidth: 1))
+                                    .shadow(color: .black.opacity(0.18), radius: 5, y: 3)
+                                Text(app.rawValue).font(.system(size: 9, weight: .medium)).foregroundStyle(.white).lineLimit(1)
                             }
                         }.buttonStyle(.plain)
                     }
-                }.padding(.horizontal, 12)
-                Spacer()
-                HStack(spacing: 18) {
-                    dockButton("phone.fill", color: .green) { selectedApp = .about }
-                    dockButton("message.fill", color: .green) { selectedApp = .notes }
-                    dockButton("safari.fill", color: .blue) { selectedApp = .browser }
-                    dockButton("music.note", color: .pink) { selectedApp = .about }
-                }.padding(12).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 25)).padding(.horizontal, 28).padding(.bottom, 8)
-            }.padding(.top, 8)
+                }.padding(.horizontal, 13)
+                Spacer(minLength: 24)
+                HStack(spacing: 17) {
+                    dockIcon(.phone)
+                    dockIcon(.messages)
+                    dockIcon(.safari)
+                    dockIcon(.music)
+                }
+                .padding(12)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 27))
+                .overlay(RoundedRectangle(cornerRadius: 27).stroke(.white.opacity(0.2), lineWidth: 1))
+                .padding(.horizontal, 25).padding(.bottom, 12)
+            }
         }
+        .preferredColorScheme(darkMode ? .dark : .light)
         .sheet(item: $selectedApp) { app in
-            DemoAppView(app: app).presentationDetents([.large]).presentationDragIndicator(.visible)
+            DemoAppView(app: app)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
         }
     }
-    private func dockButton(_ symbol: String, color: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 25)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity).frame(height: 52).background(color.gradient, in: RoundedRectangle(cornerRadius: 14))
+
+    private func dockIcon(_ app: DemoApp) -> some View {
+        Button { selectedApp = app } label: {
+            Image(systemName: app.symbol).font(.system(size: 25, weight: .medium)).foregroundStyle(.white)
+                .frame(maxWidth: .infinity).frame(height: 52)
+                .background(app.tint.gradient, in: RoundedRectangle(cornerRadius: 15))
         }.buttonStyle(.plain)
     }
 }
@@ -79,56 +128,273 @@ struct HomeView: View {
 struct DemoAppView: View {
     let app: DemoApp
     @Environment(\.dismiss) private var dismiss
-    @State private var note = ""
+    @AppStorage("demoNote") private var note = ""
     @State private var airplaneMode = false
     @State private var wifiEnabled = true
+    @State private var bluetoothEnabled = true
+    @State private var jailbreakEnabled = true
+    @State private var searchText = ""
+    @State private var calculatorDisplay = "0"
+    @State private var messageText = ""
+
     var body: some View {
         NavigationStack {
             Group {
                 switch app {
-                case .settings:
-                    Form {
-                        Section("Connectivité (simulation)") {
-                            Toggle("Mode avion", isOn: $airplaneMode)
-                            Toggle("Wi-Fi", isOn: $wifiEnabled)
-                            Label("Bluetooth", systemImage: "bluetooth")
-                            Label("Notifications", systemImage: "bell.badge")
-                        }
-                        Section("Système") {
-                            Label("Général", systemImage: "gear")
-                            Label("Affichage", systemImage: "sun.max")
-                            Label("Confidentialité", systemImage: "hand.raised")
-                        }
-                        Section { Text("Ces réglages sont uniquement visuels et ne modifient pas iOS.").font(.footnote).foregroundStyle(.secondary) }
-                    }
+                case .settings: settingsPage
                 case .notes:
-                    VStack {
-                        TextEditor(text: $note).padding(8)
-                        Text("Note temporaire — non sauvegardée après fermeture.").font(.caption).foregroundStyle(.secondary)
+                    TextEditor(text: $note).padding(10).overlay(alignment: .topLeading) {
+                        if note.isEmpty { Text("Écrire une note…").foregroundStyle(.secondary).padding(.horizontal, 15).padding(.top, 18).allowsHitTesting(false) }
                     }
-                case .files:
-                    List {
-                        Label("Sur mon iPhone (démo)", systemImage: "iphone")
-                        Label("Téléchargements", systemImage: "arrow.down.circle")
-                        Label("Documents", systemImage: "doc.text")
-                        Label("Images de démonstration", systemImage: "photo")
-                    }
-                case .browser:
-                    VStack(spacing: 18) {
-                        Image(systemName: "safari.fill").font(.system(size: 54)).foregroundStyle(.blue)
-                        Text("Navigateur de démonstration").font(.title2.bold())
-                        Text("Cette version ne charge pas encore de sites web.").foregroundStyle(.secondary)
-                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .about:
-                    VStack(spacing: 12) {
-                        Image(systemName: "iphone.gen3").font(.system(size: 56)).foregroundStyle(.blue)
-                        Text("iOS Emulator Shell").font(.title.bold())
-                        Text("Une interface iOS simulée, pas un émulateur du système iOS.").multilineTextAlignment(.center).foregroundStyle(.secondary)
-                    }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .files: filesPage
+                case .safari: safariPage
+                case .about: aboutPage
+                case .phone: phonePage
+                case .messages: messagesPage
+                case .photos: photosPage
+                case .camera: cameraPage
+                case .music: musicPage
+                case .weather: weatherPage
+                case .calendar: calendarPage
+                case .clock: clockPage
+                case .calculator: calculatorPage
+                case .appStore: appStorePage
+                case .cydia, .sileo: jailbreakStorePage
                 }
             }
-            .navigationTitle(app.rawValue).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Terminé") { dismiss() } } }
+            .navigationTitle(app.rawValue)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { dismiss() } } }
         }
+    }
+
+    private var settingsPage: some View {
+        Form {
+            Section {
+                HStack(spacing: 12) {
+                    Image(systemName: "person.crop.circle.fill").font(.system(size: 42)).foregroundStyle(.blue)
+                    VStack(alignment: .leading) {
+                        Text("Mon iPhone").font(.headline)
+                        Text("Compte de démonstration").font(.caption).foregroundStyle(.secondary)
+                    }
+                }.padding(.vertical, 5)
+            }
+            Section("Connectivité") {
+                Toggle("Mode avion", isOn: $airplaneMode)
+                Toggle("Wi-Fi", isOn: $wifiEnabled)
+                Toggle("Bluetooth", isOn: $bluetoothEnabled)
+                Label("Réseau mobile", systemImage: "antenna.radiowaves.left.and.right")
+            }
+            Section("Personnalisation") {
+                Label("Affichage et luminosité", systemImage: "sun.max")
+                Label("Fond d’écran", systemImage: "photo")
+                Label("Sons et vibrations", systemImage: "speaker.wave.2")
+                Label("Notifications", systemImage: "bell.badge")
+            }
+            Section("Mode jailbreak (simulation)") {
+                Toggle("Activer le mode jailbreak", isOn: $jailbreakEnabled)
+                Label("Gestionnaire de paquets : Cydia / Sileo", systemImage: "shippingbox")
+                Text("Mode visuel uniquement : aucun accès système ni modification de la sécurité iOS réelle.").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var filesPage: some View {
+        List {
+            Label("Sur mon iPhone", systemImage: "iphone")
+            Label("iCloud Drive (démo)", systemImage: "cloud")
+            Label("Téléchargements", systemImage: "arrow.down.circle")
+            Label("Documents", systemImage: "doc.text")
+            Label("Images", systemImage: "photo")
+        }
+    }
+
+    private var safariPage: some View {
+        VStack(spacing: 18) {
+            HStack {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Rechercher ou saisir une adresse", text: $searchText)
+                    .textInputAutocapitalization(.never)
+            }.padding(12).background(Color(.secondarySystemBackground), in: Capsule()).padding(.horizontal)
+            Image(systemName: "safari.fill").font(.system(size: 64)).foregroundStyle(.blue)
+            Text("Safari").font(.largeTitle.bold())
+            Text("Page de démarrage de démonstration").foregroundStyle(.secondary)
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]) {
+                ForEach(["Favoris", "Lecture", "Historique"], id: \.self) { item in
+                    VStack { Image(systemName: "bookmark.fill").font(.title2); Text(item).font(.caption) }.padding()
+                }
+            }
+            Spacer()
+        }.padding(.top, 25)
+    }
+
+    private var aboutPage: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "iphone.gen3").font(.system(size: 62)).foregroundStyle(.blue)
+            Text("iOS Emulator Shell").font(.title.bold())
+            Text("Interface iPhone interactive créée avec SwiftUI.")
+            Text("Les applications et réglages sont des démonstrations : ce projet n’exécute pas le vrai système iOS.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var phonePage: some View {
+        VStack(spacing: 22) {
+            Text("Favoris").font(.title2.bold())
+            Image(systemName: "person.crop.circle.fill").font(.system(size: 72)).foregroundStyle(.secondary)
+            Text("Aucun favori").foregroundStyle(.secondary)
+            Spacer()
+            HStack {
+                ForEach(["Clavier", "Récents", "Contacts"], id: \.self) { name in
+                    VStack { Image(systemName: name == "Clavier" ? "circle.grid.3x3.fill" : name == "Récents" ? "clock" : "person.crop.circle"); Text(name).font(.caption) }.frame(maxWidth: .infinity)
+                }
+            }.padding()
+        }.padding(.top, 30)
+    }
+
+    private var messagesPage: some View {
+        VStack(spacing: 15) {
+            Label("Nouvelle conversation", systemImage: "square.and.pencil").foregroundStyle(.blue)
+            HStack {
+                Image(systemName: "person.circle.fill").font(.largeTitle).foregroundStyle(.green)
+                VStack(alignment: .leading) { Text("Conversation de démonstration").font(.headline); Text("Bienvenue dans Messages !").font(.caption).foregroundStyle(.secondary) }
+                Spacer()
+            }.padding()
+            Spacer()
+            HStack {
+                TextField("Message", text: $messageText).padding(10).background(Color(.secondarySystemBackground), in: Capsule())
+                Button { messageText = "" } label: { Image(systemName: "arrow.up.circle.fill").font(.title).foregroundStyle(.blue) }
+            }.padding()
+            Text("Les messages ne sont pas envoyés.").font(.caption2).foregroundStyle(.secondary)
+        }.padding(.top)
+    }
+
+    private var photosPage: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "photo.on.rectangle.angled").font(.system(size: 58)).foregroundStyle(.purple)
+            Text("Photothèque").font(.title2.bold())
+            Text("Vos photos de démonstration apparaîtront ici.").foregroundStyle(.secondary)
+            Spacer()
+        }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(.top, 45)
+    }
+
+    private var cameraPage: some View {
+        ZStack {
+            Color.black
+            VStack {
+                Spacer()
+                Image(systemName: "camera.fill").font(.system(size: 65)).foregroundStyle(.white.opacity(0.8))
+                Text("Aperçu caméra simulé").foregroundStyle(.white)
+                Spacer()
+                HStack {
+                    Image(systemName: "photo").font(.title).foregroundStyle(.white)
+                    Spacer()
+                    Circle().fill(.white).frame(width: 68, height: 68).overlay(Circle().stroke(.gray, lineWidth: 5))
+                    Spacer()
+                    Image(systemName: "arrow.triangle.2.circlepath.camera").font(.title).foregroundStyle(.white)
+                }.padding(30)
+            }
+        }.ignoresSafeArea()
+    }
+
+    private var musicPage: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            RoundedRectangle(cornerRadius: 24).fill(LinearGradient(colors: [.pink, .purple, .blue], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: 230, height: 230).overlay(Image(systemName: "music.note").font(.system(size: 75)).foregroundStyle(.white))
+            Text("Aucune lecture").font(.title2.bold())
+            Text("Choisissez un morceau de démonstration").foregroundStyle(.secondary)
+            HStack(spacing: 40) {
+                Image(systemName: "backward.fill")
+                Image(systemName: "play.fill").font(.largeTitle)
+                Image(systemName: "forward.fill")
+            }.padding()
+            Spacer()
+        }.padding()
+    }
+
+    private var weatherPage: some View {
+        VStack(spacing: 15) {
+            Text("Ma position").font(.title2)
+            Image(systemName: "cloud.sun.fill").font(.system(size: 75)).symbolRenderingMode(.palette).foregroundStyle(.yellow, .gray)
+            Text("18°").font(.system(size: 64, weight: .thin))
+            Text("Conditions de démonstration").foregroundStyle(.secondary)
+            HStack { Label("Vent 8 km/h", systemImage: "wind"); Spacer(); Label("Humidité 60 %", systemImage: "humidity") }.padding()
+            Spacer()
+        }.padding(.top, 35)
+    }
+
+    private var calendarPage: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(Date.now.formatted(.dateTime.weekday(.wide))).font(.title2)
+            Text(Date.now.formatted(.dateTime.day())).font(.system(size: 58, weight: .bold))
+            Text("Aucun événement prévu").foregroundStyle(.secondary)
+            Divider()
+            Text("Calendrier").font(.headline)
+            Label("Personnel", systemImage: "circle.fill").foregroundStyle(.blue)
+            Spacer()
+        }.padding()
+    }
+
+    private var clockPage: some View {
+        VStack(spacing: 20) {
+            Image(systemName: "clock").font(.system(size: 76, weight: .ultraLight))
+            Text(Date.now.formatted(date: .omitted, time: .shortened)).font(.system(size: 48, weight: .light, design: .rounded))
+            Text("Heure locale de l’appareil").foregroundStyle(.secondary)
+            Spacer()
+        }.padding(.top, 55)
+    }
+
+    private var calculatorPage: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Text(calculatorDisplay).font(.system(size: 54, weight: .light, design: .rounded)).frame(maxWidth: .infinity, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.5)
+            let keys = ["7", "8", "9", "4", "5", "6", "1", "2", "3", "AC", "0", "⌫"]
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 12) {
+                ForEach(keys, id: \.self) { key in
+                    Button { calculatorKey(key) } label: {
+                        Text(key).font(.title2).frame(maxWidth: .infinity).frame(height: 65)
+                            .background(key == "AC" || key == "⌫" ? Color.orange.opacity(0.2) : Color(.secondarySystemBackground), in: Circle())
+                    }.buttonStyle(.plain)
+                }
+            }
+        }.padding(24)
+    }
+
+    private var appStorePage: some View {
+        List {
+            Section("Découvrir") {
+                Label("Applications populaires", systemImage: "star.fill")
+                Label("Jeux", systemImage: "gamecontroller.fill")
+                Label("Utilitaires", systemImage: "wrench.and.screwdriver.fill")
+            }
+            Section("Bibliothèque") {
+                Label("Applications installées", systemImage: "square.grid.2x2")
+                Text("Boutique fictive : aucun téléchargement réel.")
+            }
+        }
+    }
+
+    private var jailbreakStorePage: some View {
+        List {
+            Section {
+                Label(app.rawValue + " — Démo", systemImage: "shippingbox.fill").font(.headline)
+                Text("Gestionnaire de paquets simulé").font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Sources de démonstration") {
+                Label("Paquets populaires", systemImage: "star")
+                Label("Thèmes", systemImage: "paintpalette")
+                Label("Personnalisation", systemImage: "slider.horizontal.3")
+                Label("Extensions fictives", systemImage: "puzzlepiece.extension")
+            }
+            Section {
+                Text("Aucun exploit, profil ou paquet système réel n’est installé. Le jailbreak est uniquement visuel dans cet émulateur.").font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func calculatorKey(_ key: String) {
+        if key == "AC" { calculatorDisplay = "0" }
+        else if key == "⌫" { calculatorDisplay = calculatorDisplay.count > 1 ? String(calculatorDisplay.dropLast()) : "0" }
+        else { calculatorDisplay = calculatorDisplay == "0" ? key : calculatorDisplay + key }
     }
 }
